@@ -1,0 +1,70 @@
+# Canonical demo scenario: Lift #2 emergency repair
+# All seed data is here — nothing is hardcoded in business logic.
+
+scenario:
+  name: "Emergency Lift Repair"
+  description: "Lift #2 is down — safety risk — needs emergency repair."
+  issue:
+    type: "emergency_repair"
+    asset: "Lift #2"
+    severity: "critical"
+    safety_risk: true
+    reported_by: "OpsAgent"
+
+building:
+  name: "Taman Gotong-Royong Residences"
+  total_units: 120
+  assets:
+    - name: "Lift #1"
+      status: "operational"
+      last_service: "2025-12-15"
+    - name: "Lift #2"
+      status: "out_of_service"
+      last_service: "2025-06-20"
+      issue: "Motor failure — safety hazard, doors not closing properly"
+    - name: "Swimming Pool"
+      status: "operational"
+      last_service: "2026-03-01"
+
+residents:
+  - name: "Resident A"
+    unit_pct: 30.0
+    monthly_cap: 6000.0
+    preferences: "Prefers faster repair even if slightly more expensive. Values safety."
+  - name: "Resident B"
+    unit_pct: 25.0
+    monthly_cap: 5000.0
+    preferences: "Cost-conscious but understands emergency needs."
+  - name: "Resident C"
+    unit_pct: 25.0
+    monthly_cap: 4000.0
+    preferences: "Strict budget. Will need convincing for amounts above cap."
+  - name: "Resident D"
+    unit_pct: 20.0
+    monthly_cap: 3000.0
+    preferences: "Very budget-constrained. Prefers cheapest option always."
+
+committee:
+  spending_rules:
+    emergency_threshold: 50000.0
+    requires_quorum: true
+    quorum_pct: 75.0
+    preferred_criteria: "lowest_cost_meeting_safety_requirements"
+  policies:
+    - "Emergency repairs override normal budget cycle"
+    - "Safety-critical items must be resolved within 48 hours"
+    - "Prefer vendors with prior building relationship"
+
+contractors:
+  - name: "LiftCo Express"
+    quote:
+      price: 18000.0
+      eta_days: 3
+      scope: "Full motor replacement for Lift #2. Includes parts, labour, and 6-month warranty. Standard-speed service."
+      warranty_months: 6
+  - name: "RapidLift Solutions"
+    quote:
+      price: 21000.0
+      eta_days: 2
+      scope: "Emergency motor replacement for Lift #2. Premium parts, express labour (weekend crew), 12-month warranty."
+      warranty_months: 12
