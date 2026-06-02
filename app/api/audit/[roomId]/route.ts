@@ -4,6 +4,8 @@
  * Returns audit entries for a room with chain verification.
  */
 
+export const dynamic = "force-dynamic";
+
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db/index";
 import { auditEvents } from "@/lib/db/schema";

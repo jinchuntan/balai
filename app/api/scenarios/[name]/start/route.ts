@@ -5,6 +5,8 @@
  * seeds agent state, and triggers the first tick.
  */
 
+export const dynamic = "force-dynamic";
+
 import { NextResponse } from "next/server";
 import { getScenarioByName } from "@/lib/scenarios/broken-lift";
 import { setRoomState, addRunningRoom } from "@/lib/transport/kv";
