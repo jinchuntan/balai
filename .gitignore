@@ -1,13 +1,46 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+out/
+
+# Build
+dist/
+build/
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Vercel
+.vercel
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Drizzle
+drizzle/
+
+# Misc
+*.tsbuildinfo
+next-env.d.ts
+audit.jsonl
+
+# Legacy Python (kept until fully removed)
 __pycache__/
 *.pyc
 *.pyo
 *.egg-info/
-dist/
-build/
 .eggs/
 *.egg
-.env
-audit.jsonl
 .pytest_cache/
 .mypy_cache/
 .venv/

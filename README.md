@@ -4,103 +4,100 @@
 
 Balai is an agentic "meeting hall" where every stakeholder in a shared property (condo/strata/HOA) is represented by an autonomous AI agent. A neutral orchestrator — the **Penghulu** — drives fair, transparent decisions using **gotong-royong** (communal collaboration).
 
-## Quick Start (< 60 seconds)
+Deployed as a single Next.js app on Vercel — no separate backend.
+
+## Why Tick-Based?
+
+Vercel Functions are stateless and time-limited. The orchestrator is an **event-driven state machine** where each "tick" is one function invocation: read state from KV → decide next action → call at most one LLM → write events to KV pub/sub + Postgres audit → return. Rooms progress one tick at a time, driven by a cron heartbeat and self-rescheduling via `waitUntil`. The SSE stream subscribes to the room's KV channel and forwards events to the browser. This is the only architecture that fits Vercel cleanly without fighting its constraints.
+
+## Quick Start
 
 ```bash
 # 1. Clone & install
 git clone https://github.com/your-org/balai.git && cd balai
-pip install -e ".[dev]"
+pnpm install
 
-# 2. Set your API key
-cp .env.example .env
-# Edit .env → set ANTHROPIC_API_KEY=sk-ant-...
+# 2. Link to Vercel and pull env vars
+vercel link
+vercel env pull
 
-# 3. Run the demo (CLI)
-python -m balai --transport local
+# 3. Add KV (Upstash Redis) and Postgres (Neon) integrations
+#    from the Vercel dashboard — both auto-inject their env vars.
 
-# 4. Or run the web UI
-uvicorn balai.web:app --reload
-# Open http://localhost:8000 → click "Start Session"
+# 4. Set your API key in .env.local
+echo "ANTHROPIC_API_KEY=sk-ant-..." >> .env.local
 
-# 5. Run tests
-pytest
+# 5. Run database migrations
+pnpm db:push
+
+# 6. Run locally
+pnpm dev
+# Open http://localhost:3000 → click "Start Scenario"
+
+# 7. Deploy
+vercel deploy
+
+# 8. Run tests
+pnpm test
 ```
 
 ## Architecture
 
-```mermaid
-graph TB
-    subgraph "Balai Room (RoomTransport)"
-        direction LR
-        P[Penghulu<br/>Orchestrator]
-        O[OpsAgent]
-        C[CommitteeAgent]
-        R1[Resident A]
-        R2[Resident B]
-        R3[Resident C]
-        R4[Resident D]
-        K1[LiftCo Express]
-        K2[RapidLift Solutions]
-    end
-
-    subgraph "Transport Layer"
-        LT[LocalTransport<br/>In-process bus]
-        BT[BandTransport<br/>Band SDK wrapper]
-    end
-
-    subgraph "Core Logic (deterministic)"
-        AL[Fair Allocation<br/>split by share-unit %]
-        AU[Audit Log<br/>hash-chained JSONL]
-    end
-
-    subgraph "Human-in-the-Loop"
-        CLI[CLI prompt]
-        WEB[Web UI button]
-    end
-
-    P --> AL
-    P --> AU
-    P --> CLI
-    P --> WEB
-    P ---|TRANSPORT=local| LT
-    P ---|TRANSPORT=band| BT
-
-    subgraph "LLM Layer"
-        CLAUDE[Claude API<br/>Sonnet / Haiku]
-    end
-
-    O & C & R1 & R2 & R3 & R4 & K1 & K2 --> CLAUDE
+```
+┌─────────────────────────────────────────────────────────┐
+│  Browser                                                │
+│  ┌────────────────────────────────────────────────────┐  │
+│  │  React UI (EventSource SSE)                       │  │
+│  │  Chat stream │ Cost-split table │ Approval gate   │  │
+│  └────────────────────────────────────────────────────┘  │
+└────────┬──────────────────────────────────┬──────────────┘
+         │ SSE events                       │ POST /approve
+         ▼                                  ▼
+┌─────────────────────────────────────────────────────────┐
+│  Vercel Functions                                       │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────┐  │
+│  │ /stream  │  │ /tick    │  │ /start   │  │ /cron  │  │
+│  │ (Edge)   │  │ (Node)   │  │ (Node)   │  │ (Node) │  │
+│  │ SSE      │  │ 1 LLM   │  │ seed     │  │ nudge  │  │
+│  │ 300s max │  │ call/tick│  │ room     │  │ rooms  │  │
+│  └──────────┘  └──────────┘  └──────────┘  └────────┘  │
+└────────┬──────────────────────────────────┬──────────────┘
+         │                                  │
+    ┌────▼────┐                     ┌───────▼───────┐
+    │ Upstash │                     │ Neon Postgres  │
+    │ Redis   │                     │                │
+    │ (KV)    │                     │ audit_events   │
+    │ state,  │                     │ approvals      │
+    │ events, │                     │ rooms          │
+    │ pub/sub │                     └────────────────┘
+    └─────────┘
 ```
 
 ```
-src/balai/
-├── transports/        # RoomTransport interface + implementations
-│   ├── base.py        #   Abstract base: connect, send, on_message, list_members
-│   ├── local.py       #   In-process event bus (TRANSPORT=local)
-│   └── band.py        #   Band SDK wrapper (TRANSPORT=band, stub with TODOs)
-├── agents/
-│   ├── base.py        # BalaiAgent: Claude-powered agent base class
-│   └── prompts/       # Per-agent system prompts (.txt templates)
-├── orchestrator/
-│   └── penghulu.py    # Meeting flow: invite → quotes → evaluate → split → approve → seal
-├── allocation/
-│   └── split.py       # Deterministic fair cost split (Decimal, tested)
-├── audit/
-│   └── log.py         # Append-only, hash-chained JSONL audit log
-├── config/
-│   ├── loader.py      # YAML config + prompt template loading
-│   └── scenario.yaml  # Seed data: building, residents, contractors, policies
-├── web.py             # FastAPI + SSE web UI
-├── run.py             # CLI runner
-└── __main__.py        # python -m balai entry point
-
-static/
-└── index.html         # Single-page frontend (chat + split table + approval gate + audit)
-
-tests/
-├── test_allocation.py # 8 tests: split math, cap flagging, rounding, edge cases
-├── test_audit.py      # 7 tests: chain integrity, tamper detection, persistence
-└── test_transport.py  # 5 tests: connect, broadcast, @mention, disconnect
+/app
+  /(ui)/page.tsx                          — Room UI (EventSource client)
+  /(ui)/audit/[roomId]/page.tsx           — Audit viewer
+  /api/scenarios/[name]/start/route.ts    — POST: create room, seed, kick tick
+  /api/rooms/[roomId]/stream/route.ts     — GET: SSE stream (Edge, 300s)
+  /api/rooms/[roomId]/tick/route.ts       — POST: one orchestrator turn (Node, 60s)
+  /api/approvals/[id]/route.ts            — POST: resolve approval gate
+  /api/audit/[roomId]/route.ts            — GET: paginated audit log
+  /api/cron/heartbeat/route.ts            — GET: cron heartbeat (1-min)
+/lib
+  /agents/*.ts          — system prompts per role
+  /orchestrator/*.ts    — state machine: nextTick(state) → state, actions
+  /allocation/split.ts  — deterministic cost split (tested)
+  /audit/chain.ts       — SHA-256 hash chain + verify
+  /transport/kv.ts      — Upstash Redis wrapper
+  /transport/local.ts   — in-memory transport for tests
+  /transport/band.ts    — Band HTTP API stub (TODO)
+  /llm/client.ts        — Anthropic SDK wrapper (one-shot)
+  /db/schema.ts         — Drizzle schema
+  /scenarios/broken-lift.ts — demo scenario data
+/tests
+  /allocation.test.ts   — 8 tests
+  /audit.test.ts        — 7 tests
+  /state-machine.test.ts — 10 tests
 ```
 
 ## Demo Scenario: Emergency Lift Repair
@@ -123,39 +120,45 @@ tests/
 6. Residents A & B auto-consent; C & D trigger **human approval gates**
 7. On human approval → decision finalized, vendor booked, audit sealed
 
+## State Machine Phases
+
+Each tick handles exactly ONE phase. The contractor/resident index is tracked in state.
+
+| Phase | Tick Action | LLM? |
+|-------|-------------|------|
+| `opening` | Penghulu welcome message | No |
+| `issue_report` | OpsAgent reports via LLM | Yes (1 call) |
+| `quotes` | One contractor per tick | Yes (1 call) |
+| `committee_eval` | CommitteeAgent evaluates | Yes (1 call) |
+| `cost_split` | Compute fair split (pure code) | No |
+| `resident_consent` | One resident per tick | Yes (1 call) |
+| `approval_gate` | Pause, wait for human | No |
+| `finalize` | Announce decision, seal audit | No |
+
 ## Environment Variables
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
 | `ANTHROPIC_API_KEY` | Yes | — | Claude API key |
+| `KV_REST_API_URL` | Yes | — | Upstash Redis (auto-injected by Vercel) |
+| `KV_REST_API_TOKEN` | Yes | — | Upstash Redis (auto-injected by Vercel) |
+| `POSTGRES_URL` | Yes | — | Neon Postgres (auto-injected by Vercel) |
 | `TRANSPORT` | No | `local` | `local` or `band` |
-| `BALAI_ORCHESTRATOR_MODEL` | No | `claude-sonnet-4-5-20250514` | Model for Penghulu |
-| `BALAI_WORKER_MODEL` | No | `claude-haiku-4-5-20251001` | Model for worker agents |
-| `THENVOI_REST_URL` | Band only | `https://app.band.ai` | Band REST API |
-| `THENVOI_WS_URL` | Band only | — | Band WebSocket URL |
+| `CRON_SECRET` | No | — | Verify cron header |
+| `BALAI_ORCHESTRATOR_MODEL` | No | `claude-sonnet-4-5-20250514` | Penghulu model |
+| `BALAI_WORKER_MODEL` | No | `claude-haiku-4-5-20251001` | Worker agent model |
 
-## Running Modes
+## Transport Abstraction
 
-### Local Mode (default, no Band account needed)
-```bash
-TRANSPORT=local python -m balai
-# or
-uvicorn balai.web:app --reload
-```
+`TRANSPORT=local` (default) uses Upstash Redis for state and pub/sub — this is what runs on Vercel.
 
-### Band Mode (requires Band credentials)
-```bash
-pip install "balai[band]"
-TRANSPORT=band python -m balai
-```
-
-See [NOTES.md](NOTES.md) for Band SDK integration details and what needs wiring.
+`TRANSPORT=band` is a stub that would call Band's HTTP API. Band currently only offers a Python SDK (`band-sdk` on PyPI, `thenvoi` namespace). See [NOTES.md](NOTES.md) for details.
 
 ## Tests
 
 ```bash
-pytest -v
-# 20 tests: allocation (8) + audit (7) + transport (5)
+pnpm test
+# 25 tests: allocation (8) + audit (7) + state-machine (10)
 ```
 
 ## Key Design Principles
@@ -165,3 +168,4 @@ pytest -v
 - **Deterministic where it matters**: Cost math is pure code, not LLM; audit is hash-chained
 - **Human-in-the-loop**: No resident's money is spent beyond their mandate without real human consent
 - **Transparent**: Every action is logged, every hash is verifiable
+- **One tick, one LLM call**: No loops or multi-call invocations — fits Vercel cleanly
