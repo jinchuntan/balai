@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Lock } from "lucide-react";
-import { useBalaiRoom } from "./BalaiRoomProvider";
+import { useBalaiRoom } from "./BalaiRoomContext";
 import { WORKFLOW_PHASES } from "./constants";
 
 export default function WorkflowTimeline() {

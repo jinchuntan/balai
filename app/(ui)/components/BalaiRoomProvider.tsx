@@ -1,8 +1,6 @@
 "use client";
 
 import {
-  createContext,
-  useContext,
   useState,
   useEffect,
   useRef,
@@ -19,14 +17,9 @@ import type {
   RoomStatus,
 } from "./types";
 import { inferPhase } from "./utils";
+import { BalaiRoomContext } from "./BalaiRoomContext";
 
-const BalaiRoomContext = createContext<BalaiRoomContextValue | null>(null);
-
-export function useBalaiRoom(): BalaiRoomContextValue {
-  const ctx = useContext(BalaiRoomContext);
-  if (!ctx) throw new Error("useBalaiRoom must be used within BalaiRoomProvider");
-  return ctx;
-}
+export { useBalaiRoom } from "./BalaiRoomContext";
 
 export function BalaiRoomProvider({ children }: { children: React.ReactNode }) {
   const [roomId, setRoomId] = useState<string | null>(null);

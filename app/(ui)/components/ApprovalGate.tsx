@@ -1,7 +1,7 @@
 "use client";
 
 import { ShieldAlert } from "lucide-react";
-import { useBalaiRoom } from "./BalaiRoomProvider";
+import { useBalaiRoom } from "./BalaiRoomContext";
 
 export default function ApprovalGate() {
   const { pendingApproval, approving, handleApproval } = useBalaiRoom();

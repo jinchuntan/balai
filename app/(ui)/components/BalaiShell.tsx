@@ -1,7 +1,7 @@
 "use client";
 
 import { Radio } from "lucide-react";
-import { useBalaiRoom } from "./BalaiRoomProvider";
+import { useBalaiRoom } from "./BalaiRoomContext";
 import AgentRoster from "./AgentRoster";
 import WorkflowTimeline from "./WorkflowTimeline";
 import ConversationStream from "./ConversationStream";

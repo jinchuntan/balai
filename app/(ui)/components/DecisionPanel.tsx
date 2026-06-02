@@ -8,7 +8,8 @@ import {
   Lock,
   AlertTriangle,
 } from "lucide-react";
-import { useBalaiRoom } from "./BalaiRoomProvider";
+import { usePathname } from "next/navigation";
+import { useBalaiRoom } from "./BalaiRoomContext";
 import MetricCard from "./MetricCard";
 import ApprovalGate from "./ApprovalGate";
 import CostSplitCard from "./CostSplitCard";
@@ -16,6 +17,8 @@ import StatusBadge from "./StatusBadge";
 
 export default function DecisionPanel() {
   const { roomId, messages, splitResult, pendingApproval, status } = useBalaiRoom();
+  const pathname = usePathname();
+  const isDemo = pathname.startsWith("/demo");
 
   const uniqueAgents = new Set(messages.map((m) => m.sender)).size;
   const totalCost = splitResult
@@ -82,7 +85,7 @@ export default function DecisionPanel() {
       {status === "done" && roomId && (
         <div className="p-4">
           <a
-            href={`/audit/${roomId}`}
+            href={isDemo ? "/demo/audit" : `/audit/${roomId}`}
             className="flex items-center justify-center gap-2 w-full py-3 rounded-xl glass text-sm font-medium text-[var(--primary)] hover:bg-[rgba(212,168,71,0.1)] transition-colors touch-manipulation"
           >
             <Lock className="w-4 h-4" />

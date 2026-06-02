@@ -1,6 +1,6 @@
 "use client";
 
-import { useBalaiRoom } from "./BalaiRoomProvider";
+import { useBalaiRoom } from "./BalaiRoomContext";
 import AgentAvatar from "./AgentAvatar";
 import StatusBadge from "./StatusBadge";
 import { AGENTS } from "./constants";

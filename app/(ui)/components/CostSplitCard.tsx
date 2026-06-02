@@ -1,7 +1,7 @@
 "use client";
 
 import { PieChart } from "lucide-react";
-import { useBalaiRoom } from "./BalaiRoomProvider";
+import { useBalaiRoom } from "./BalaiRoomContext";
 import StatusBadge from "./StatusBadge";
 
 export default function CostSplitCard() {

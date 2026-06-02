@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { MessageSquare } from "lucide-react";
-import { useBalaiRoom } from "./BalaiRoomProvider";
+import { useBalaiRoom } from "./BalaiRoomContext";
 import AgentAvatar from "./AgentAvatar";
 import { ROLE_CARD_CLASSES, ROLE_BADGE_CLASSES } from "./constants";
 import { formatContent } from "./utils";

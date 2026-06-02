@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   FileSearch,
 } from "lucide-react";
-import { useBalaiRoom } from "./BalaiRoomProvider";
+import { useBalaiRoom } from "./BalaiRoomContext";
 
 const PIPELINE = [
   { icon: Wrench, label: "OpsAgent", color: "var(--ops)" },
@@ -52,6 +52,14 @@ export default function HeroState() {
         >
           {starting ? "Launching..." : "Launch Emergency Session"}
         </button>
+
+        {/* Demo link */}
+        <a
+          href="/demo"
+          className="text-xs text-[var(--muted-foreground)] hover:text-[var(--primary)] transition-colors mb-10 -mt-6"
+        >
+          or launch Demo Mode (offline, no API keys needed)
+        </a>
 
         {/* Agent Pipeline */}
         <div className="w-full glass rounded-xl p-4 sm:p-6 mb-8">
