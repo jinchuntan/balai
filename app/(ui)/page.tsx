@@ -186,6 +186,23 @@ export default function BalaiRoom() {
     };
   }, []);
 
+  // Tick recovery — replaces Vercel cron as safety net
+  useEffect(() => {
+    if (!roomId || (status !== "running" && status !== "paused")) return;
+
+    const interval = setInterval(async () => {
+      if (status === "running") {
+        try {
+          await fetch(`/api/rooms/${roomId}/tick`, { method: "POST" });
+        } catch {
+          // Best-effort recovery, ignore errors
+        }
+      }
+    }, 15_000);
+
+    return () => clearInterval(interval);
+  }, [roomId, status]);
+
   const hasSideContent =
     pendingApproval || splitResult || roomId || status !== "idle";
 
