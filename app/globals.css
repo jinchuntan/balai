@@ -5,59 +5,49 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --animate-agent-pulse: agent-pulse 2s ease-in-out infinite;
+  --animate-gradient-shift: gradient-shift 3s ease infinite;
+  --animate-border-glow: border-glow 2s ease-in-out infinite;
+  --animate-fade-in: fade-in 0.3s ease-out;
+  --animate-fade-in-up: fade-in-up 0.4s ease-out;
+  --animate-pulse-slow: pulse-slow 3s ease-in-out infinite;
 }
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --card: #ffffff;
-  --card-foreground: #171717;
-  --popover: #ffffff;
-  --popover-foreground: #171717;
-  --primary: #171717;
-  --primary-foreground: #fafafa;
-  --secondary: #f5f5f5;
-  --secondary-foreground: #171717;
-  --muted: #f5f5f5;
-  --muted-foreground: #737373;
-  --accent: #f5f5f5;
-  --accent-foreground: #171717;
-  --destructive: #ef4444;
-  --destructive-foreground: #fafafa;
-  --border: #e5e5e5;
-  --input: #e5e5e5;
-  --ring: #171717;
-  --radius: 0.5rem;
+  /* Dark midnight palette */
+  --background: #0B0F1A;
+  --foreground: #F5F0E8;
+  --card: #131825;
+  --card-foreground: #F5F0E8;
+  --card-elevated: #1A2035;
+  --popover: #1A2035;
+  --popover-foreground: #F5F0E8;
+  --primary: #D4A847;
+  --primary-foreground: #0B0F1A;
+  --secondary: #1E2538;
+  --secondary-foreground: #F5F0E8;
+  --muted: #1E2538;
+  --muted-foreground: #8B95A8;
+  --accent: #D4A847;
+  --accent-foreground: #0B0F1A;
+  --destructive: #DC2626;
+  --destructive-foreground: #F5F0E8;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: #1E2538;
+  --ring: #D4A847;
+  --radius: 0.75rem;
 
-  --penghulu: #9333ea;
-  --ops: #eab308;
-  --committee: #06b6d4;
-  --resident: #22c55e;
-  --contractor: #3b82f6;
-}
+  /* Glass */
+  --glass-bg: rgba(19, 24, 37, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --card: #171717;
-    --card-foreground: #ededed;
-    --popover: #171717;
-    --popover-foreground: #ededed;
-    --primary: #fafafa;
-    --primary-foreground: #171717;
-    --secondary: #262626;
-    --secondary-foreground: #fafafa;
-    --muted: #262626;
-    --muted-foreground: #a3a3a3;
-    --accent: #262626;
-    --accent-foreground: #fafafa;
-    --destructive: #7f1d1d;
-    --destructive-foreground: #fafafa;
-    --border: #262626;
-    --input: #262626;
-    --ring: #d4d4d4;
-  }
+  /* Agent colors */
+  --penghulu: #A855F7;
+  --ops: #EAB308;
+  --committee: #06B6D4;
+  --resident: #22C55E;
+  --contractor: #3B82F6;
 }
 
 body {
@@ -65,3 +55,50 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
+
+/* Glassmorphism utility */
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* Animations */
+@keyframes agent-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--pulse-color, rgba(168, 85, 247, 0.6)); }
+  50% { box-shadow: 0 0 0 8px var(--pulse-color, rgba(168, 85, 247, 0)); }
+}
+
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes border-glow {
+  0%, 100% { border-color: rgba(212, 168, 71, 0.3); }
+  50% { border-color: rgba(212, 168, 71, 0.8); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse-slow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
